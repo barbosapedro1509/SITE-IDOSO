@@ -61,6 +61,7 @@
       background-color: var(--cor-fundo);
       color: var(--cor-texto);
       scroll-behavior: smooth;
+      padding-bottom: 120px; /* Espaço para a notificação no rodapé */
     }
 
     /* ESCONDER INPUTS DE RADIO DA ACESSIBILIDADE */
@@ -462,6 +463,87 @@
       margin-bottom: 6px;
     }
 
+    /* BARRA DE NOTIFICAÇÃO DE LEITURA EM VOZ ALTA (FIXA NO RODAPÉ) */
+    .notificacao-leitura {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 650px;
+      background-color: #FFFFFF;
+      border: 4px solid var(--cor-amarelo);
+      border-radius: 25px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      flex-wrap: wrap;
+      animation: subirSuave 0.5s ease-out;
+    }
+
+    @keyframes subirSuave {
+      from { transform: translate(-50%, 100px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+
+    .notificacao-leitura-texto {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      color: var(--cor-primaria);
+      font-size: 1.1em;
+    }
+
+    .notificacao-leitura-botoes {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-leitura {
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-weight: bold;
+      font-size: 0.95em;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .btn-leitura-sim {
+      background-color: var(--cor-amarelo);
+      color: var(--cor-texto);
+      border-color: var(--cor-amarelo-hover);
+    }
+
+    .btn-leitura-sim:hover, .btn-leitura-sim:focus {
+      background-color: var(--cor-amarelo-hover);
+      transform: scale(1.05);
+    }
+
+    .btn-leitura-nao {
+      background-color: var(--cor-primaria-suave);
+      color: var(--cor-primaria);
+      border-color: var(--cor-primaria);
+    }
+
+    .btn-leitura-nao:hover, .btn-leitura-nao:focus {
+      background-color: #CBD5E1;
+      transform: scale(1.05);
+    }
+
+    .btn-parar-leitura {
+      display: none;
+      background-color: var(--cor-alerta);
+      color: #FFFFFF;
+      border-color: #FFFFFF;
+    }
+
     /* RODAPÉ FOFO */
     footer {
       background-color: var(--cor-primaria);
@@ -499,6 +581,16 @@
       .aba-botao {
         text-align: center;
       }
+
+      .notificacao-leitura {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .notificacao-leitura-botoes {
+        width: 100%;
+        justify-content: center;
+      }
     }
   </style>
 </head>
@@ -534,7 +626,7 @@
     </nav>
   </header>
 
-  <!-- CONTEÚDO PRINCIPAL -->
+  <!-- CONTEÚDO PRINCIPAL PARA LEITURA -->
   <main id="inicio">
 
     <!-- BANNER INICIAL -->
@@ -616,7 +708,7 @@
         
         <article class="card-dica">
           <h3>🔑 1. Senhas são segredos</h3>
-          <p>Trate suas senhas como as chaves da sua casa. Não guarde em papéis fáceis e nunca as conte para desconhecidos.</p>
+          <p>Trate suas senhas como as chaves da sua casa. Não guarde em papéis fácil de achar e nunca as conte para desconhecidos.</p>
         </article>
 
         <article class="card-dica">
@@ -678,12 +770,79 @@
 
   </main>
 
+  <!-- NOTIFICAÇÃO DE LEITURA EM VOZ ALTA -->
+  <div id="notificacao-leitura" class="notificacao-leitura" role="alert">
+    <div class="notificacao-leitura-texto">
+      <span>🔊</span>
+      <span>Quer que eu leia para você?</span>
+    </div>
+    <div class="notificacao-leitura-botoes">
+      <button id="btn-nao-ler" class="btn-leitura btn-leitura-nao" onclick="fecharNotificacao()">Não, obrigado(a)</button>
+      <button id="btn-sim-ler" class="btn-leitura btn-leitura-sim" onclick="iniciarLeitura()">Sim, pode ler!</button>
+      <button id="btn-parar-ler" class="btn-leitura btn-parar-leitura" onclick="pararLeitura()">⏹️ Parar de ler</button>
+    </div>
+  </div>
+
   <!-- RODAPÉ -->
   <footer>
     <p><strong>Guia Digital Amigo &bull; Acessibilidade e Carinho</strong></p>
     <p>Feito para ajudar e proteger você na internet.</p>
-    <p><small>Desenvolvido somente com HTML e CSS.</small></p>
+    <p><small>Desenvolvido com carinho para a terceira idade.</small></p>
   </footer>
+
+  <!-- LÓGICA DA SÍNTESE DE VOZ -->
+  <script>
+    function fecharNotificacao() {
+      var caixa = document.getElementById('notificacao-leitura');
+      if (caixa) {
+        caixa.style.display = 'none';
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function iniciarLeitura() {
+      if (!('speechSynthesis' in window)) {
+        alert("Desculpe, o seu navegador não suporta a leitura por voz.");
+        return;
+      }
+
+      // Parar leituras anteriores
+      window.speechSynthesis.cancel();
+
+      // Pega todo o texto das seções principais do site
+      var conteudo = document.querySelector('main').innerText;
+
+      var fala = new SpeechSynthesisUtterance(conteudo);
+      fala.lang = 'pt-BR';
+      fala.rate = 0.9; // Velocidade levemente mais pausada para melhor compreensão
+
+      // Alterna botões visíveis
+      document.getElementById('btn-sim-ler').style.display = 'none';
+      document.getElementById('btn-nao-ler').style.display = 'none';
+      
+      var btnParar = document.getElementById('btn-parar-ler');
+      btnParar.style.display = 'inline-block';
+
+      fala.onend = function() {
+        fecharNotificacao();
+      };
+
+      fala.onerror = function() {
+        fecharNotificacao();
+      };
+
+      window.speechSynthesis.speak(fala);
+    }
+
+    function pararLeitura() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      fecharNotificacao();
+    }
+  </script>
 
 </body>
 </html>
